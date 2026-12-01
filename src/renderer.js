@@ -25,9 +25,7 @@ function logEvent(message, type = "normal") {
 
   const entry = document.createElement("div");
   entry.className = `log-entry ${type}`;
-
-  const time = new Date().toLocaleTimeString();
-  entry.textContent = `[${time}] ${message}`;
+  entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
 
   log.appendChild(entry);
   log.scrollTop = log.scrollHeight;
@@ -55,16 +53,11 @@ function updateConnectionStatus(connected, message = "") {
     message || (connected ? "HC-05 CONNECTED" : "DISCONNECTED")
   );
 
-  setText(
-    "serialStatus",
-    connected ? "CONNECTED" : "DISCONNECTED"
-  );
-
+  setText("serialStatus", connected ? "CONNECTED" : "DISCONNECTED");
   setText(
     "dataReceptionStatus",
     connected ? "WAITING FOR DATA" : "NO CONNECTION"
   );
-
   setText(
     "systemStatus",
     connected ? "SYSTEM ONLINE" : "SYSTEM OFFLINE"
@@ -90,13 +83,11 @@ async function sendCommand(command) {
   }
 
   try {
-    const result = await serial.write(`${command}\n`);
+    // main.js adds the newline before transmitting.
+    const result = await serial.write(command);
 
     if (result && result.success === false) {
-      logEvent(
-        result.message || `Command failed: ${command}`,
-        "error"
-      );
+      logEvent(result.message || `Command failed: ${command}`, "error");
       return false;
     }
 
@@ -116,7 +107,6 @@ async function refreshSerialPorts() {
 
   try {
     const ports = await serial.listPorts();
-
     select.innerHTML = "";
 
     if (!Array.isArray(ports) || ports.length === 0) {
@@ -179,7 +169,13 @@ async function closeSerialConnection() {
   if (!serial) return;
 
   try {
-    await serial.close();
+    const result = await serial.close();
+
+    if (result && result.success === false) {
+      logEvent(result.message || "Disconnect failed", "error");
+      return;
+    }
+
     updateConnectionStatus(false);
     logEvent("Serial connection closed");
   } catch (error) {
@@ -256,9 +252,7 @@ function initializeAnalytics() {
 function updateChart(chart, value) {
   if (!chart || !Number.isFinite(value)) return;
 
-  const time = new Date().toLocaleTimeString();
-
-  chart.data.labels.push(time);
+  chart.data.labels.push(new Date().toLocaleTimeString());
   chart.data.datasets[0].data.push(value);
 
   while (chart.data.labels.length > 30) {
@@ -311,10 +305,7 @@ function updateSensorReadings(values) {
       RADAR_MAX_DISTANCE_CM *
       RADAR_VISUAL_RADIUS;
 
-    state.scenes.addRadarObservation(
-      angle,
-      visualDistance
-    );
+    state.scenes.addRadarObservation(angle, visualDistance);
   }
 
   state.lastTelemetry = values;
@@ -373,6 +364,7 @@ function processIncomingData(data) {
 
 function initializeSerialEvents() {
   const serial = getSerialAPI();
+
   if (!serial) {
     logEvent("HX RADAR serial API not available", "error");
     return;
@@ -382,6 +374,12 @@ function initializeSerialEvents() {
 
   serial.onStatus((status) => {
     logEvent(`Serial status: ${JSON.stringify(status)}`);
+
+    if (status?.connected === true) {
+      updateConnectionStatus(true, status.message || "HC-05 CONNECTED");
+    } else if (status?.connected === false) {
+      updateConnectionStatus(false, status.message || "DISCONNECTED");
+    }
   });
 
   serial.onError((error) => {
@@ -453,7 +451,8 @@ function initializeHardwareControls() {
       const currentState = button.dataset.state || "off";
       const nextState = currentState === "on" ? "off" : "on";
 
-      const command = `${device.toUpperCase()}_${nextState.toUpperCase()}`;
+      const command =
+        `${device.toUpperCase()}_${nextState.toUpperCase()}`;
 
       const sent = await sendCommand(command);
 
@@ -482,7 +481,9 @@ function initializeRadarControls() {
       if (!sent) return;
 
       state.scanning = command !== "RADAR_STOP";
-      state.manualMode = command === "RADAR_MANUAL" ||
+
+      state.manualMode =
+        command === "RADAR_MANUAL" ||
         command === "RADAR_LEFT" ||
         command === "RADAR_RIGHT" ||
         command === "RADAR_CENTER";
@@ -497,8 +498,8 @@ function initializeThemeControls() {
     document.body.classList.toggle("light-theme");
 
     const light = document.body.classList.contains("light-theme");
-    setText("themeToggle", light ? "DARK MODE" : "LIGHT MODE");
 
+    setText("themeToggle", light ? "DARK MODE" : "LIGHT MODE");
     logEvent(`Theme changed: ${light ? "Light" : "Dark"}`);
   });
 }
@@ -542,4 +543,4 @@ function initializeApplication() {
 }
 
 window.addEventListener("DOMContentLoaded", initializeApplication);
-    
+             
