@@ -63,15 +63,8 @@ function updateConnectionStatus(connected, message = "") {
     connected ? "SYSTEM ONLINE" : "SYSTEM OFFLINE"
   );
 
-  setIndicator(
-    "systemIndicator",
-    connected ? "#00ff88" : "#ff3333"
-  );
-
-  setIndicator(
-    "bluetoothIndicator",
-    connected ? "#00ff88" : "#ff3333"
-  );
+  setIndicator("systemIndicator", connected ? "#00ff88" : "#ff3333");
+  setIndicator("bluetoothIndicator", connected ? "#00ff88" : "#ff3333");
 }
 
 async function sendCommand(command) {
@@ -83,7 +76,7 @@ async function sendCommand(command) {
   }
 
   try {
-    // main.js adds the newline before transmitting.
+    // main.js adds the newline before transmission.
     const result = await serial.write(command);
 
     if (result && result.success === false) {
@@ -122,7 +115,6 @@ async function refreshSerialPorts() {
       option.value = port.path;
       option.textContent =
         `${port.path} ${port.manufacturer || ""}`.trim();
-
       select.appendChild(option);
     });
 
@@ -413,6 +405,9 @@ function initializeConnectionControls() {
 
 function initializeSceneControls() {
   document.querySelectorAll("[data-camera]").forEach((button) => {
+    // Zoom buttons also have data-camera; don't treat them as camera-position buttons.
+    if (button.dataset.zoom) return;
+
     button.addEventListener("click", () => {
       const target = button.dataset.camera;
       const position = button.dataset.position;
@@ -429,7 +424,7 @@ function initializeSceneControls() {
 
   document.querySelectorAll("[data-zoom]").forEach((button) => {
     button.addEventListener("click", () => {
-      const target = button.dataset.camera || "aircraft";
+      const target = button.dataset.camera;
       const direction = button.dataset.zoom;
 
       state.scenes?.zoom?.(target, direction);
@@ -448,18 +443,33 @@ function initializeHardwareControls() {
   document.querySelectorAll("[data-hardware]").forEach((button) => {
     button.addEventListener("click", async () => {
       const device = button.dataset.hardware;
-      const currentState = button.dataset.state || "off";
-      const nextState = currentState === "on" ? "off" : "on";
+      const desiredState = button.dataset.state;
 
+      if (
+        !device ||
+        !["on", "off"].includes(desiredState)
+      ) {
+        logEvent("Invalid hardware control configuration", "error");
+        return;
+      }
+
+      // Send the exact state of the button clicked.
       const command =
-        `${device.toUpperCase()}_${nextState.toUpperCase()}`;
+        `${device.toUpperCase()}_${desiredState.toUpperCase()}`;
 
       const sent = await sendCommand(command);
 
       if (sent) {
-        button.dataset.state = nextState;
-        button.classList.toggle("active", nextState === "on");
-        logEvent(`${device} ${nextState}`);
+        document
+          .querySelectorAll(`[data-hardware="${device}"]`)
+          .forEach((control) => {
+            control.classList.toggle(
+              "active",
+              control.dataset.state === desiredState
+            );
+          });
+
+        logEvent(`${device} ${desiredState}`);
       }
     });
   });
@@ -543,4 +553,4 @@ function initializeApplication() {
 }
 
 window.addEventListener("DOMContentLoaded", initializeApplication);
-             
+      
