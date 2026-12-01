@@ -2,9 +2,7 @@
 #include <Servo.h>
 #include <SoftwareSerial.h>
 
-// HC-05 communication
-// Arduino D7 receives HC-05 TX
-// Arduino D8 transmits to HC-05 RX through a voltage divider
+// HC-05
 SoftwareSerial bluetooth(7, 8);
 
 // Hardware pins
@@ -24,6 +22,7 @@ int scanDirection = 1;
 
 bool automaticScan = true;
 bool buzzerEnabled = false;
+bool detectionActive = false;
 
 unsigned long lastScanTime = 0;
 unsigned long lastReadingTime = 0;
@@ -33,6 +32,7 @@ const unsigned long readingInterval = 150;
 
 const int minimumAngle = 10;
 const int maximumAngle = 170;
+const float detectionLimit = 20.0;
 
 void setup() {
   Serial.begin(9600);
@@ -75,7 +75,10 @@ void readBluetoothCommands() {
   while (bluetooth.available()) {
     String command = bluetooth.readStringUntil('\n');
     command.trim();
-    handleCommand(command);
+
+    if (command.length() > 0) {
+      handleCommand(command);
+    }
   }
 }
 
@@ -116,20 +119,25 @@ void handleCommand(String command) {
 
   else if (command == "RADAR_AUTO") {
     automaticScan = true;
+    digitalWrite(YELLOW_LED, HIGH);
   }
   else if (command == "RADAR_MANUAL") {
     automaticScan = false;
+    digitalWrite(YELLOW_LED, LOW);
   }
   else if (command == "RADAR_LEFT") {
     automaticScan = false;
-    moveServo(10);
+    digitalWrite(YELLOW_LED, LOW);
+    moveServo(minimumAngle);
   }
   else if (command == "RADAR_RIGHT") {
     automaticScan = false;
-    moveServo(170);
+    digitalWrite(YELLOW_LED, LOW);
+    moveServo(maximumAngle);
   }
   else if (command == "RADAR_CENTER") {
     automaticScan = false;
+    digitalWrite(YELLOW_LED, LOW);
     moveServo(90);
   }
   else if (command == "RADAR_STOP") {
@@ -139,6 +147,9 @@ void handleCommand(String command) {
 
   bluetooth.print("COMMAND_RECEIVED:");
   bluetooth.println(command);
+
+  Serial.print("COMMAND_RECEIVED:");
+  Serial.println(command);
 }
 
 void moveServo(int angle) {
@@ -166,7 +177,6 @@ void updateAutomaticScan() {
   }
 
   radarServo.write(currentAngle);
-
   digitalWrite(YELLOW_LED, HIGH);
 }
 
@@ -182,14 +192,18 @@ void measureDistance() {
   unsigned long duration = pulseIn(ECHO_PIN, HIGH, 25000UL);
 
   if (duration == 0) {
+    reportNoDetection();
     return;
   }
 
   float distance = duration * 0.0343 / 2.0;
 
   if (distance <= 0 || distance > 400) {
+    reportNoDetection();
     return;
   }
+
+  detectionActive = distance <= detectionLimit;
 
   bluetooth.print("DISTANCE:");
   bluetooth.print(distance, 1);
@@ -197,15 +211,36 @@ void measureDistance() {
   bluetooth.print(",ANGLE:");
   bluetooth.print(currentAngle);
 
-  bluetooth.print(",DETECTION:1");
+  bluetooth.print(",DETECTION:");
+  bluetooth.println(detectionActive ? 1 : 0);
 
-  bluetooth.println();
+  Serial.print("DISTANCE:");
+  Serial.print(distance, 1);
+  Serial.print(",ANGLE:");
+  Serial.print(currentAngle);
+  Serial.print(",DETECTION:");
+  Serial.println(detectionActive ? 1 : 0);
 
-  if (distance <= 20) {
+  if (detectionActive) {
     digitalWrite(RED_LED, HIGH);
     digitalWrite(GREEN_LED, LOW);
   } else {
     digitalWrite(RED_LED, LOW);
     digitalWrite(GREEN_LED, HIGH);
   }
+}
+
+void reportNoDetection() {
+  detectionActive = false;
+
+  digitalWrite(RED_LED, LOW);
+  digitalWrite(GREEN_LED, LOW);
+
+  bluetooth.print("DISTANCE:0,ANGLE:");
+  bluetooth.print(currentAngle);
+  bluetooth.println(",DETECTION:0");
+
+  Serial.print("DISTANCE:0,ANGLE:");
+  Serial.print(currentAngle);
+  Serial.println(",DETECTION:0");
 }
