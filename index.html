@@ -10,7 +10,6 @@
 
   <link rel="stylesheet" href="./styles.css">
 
-  <!-- Resolve installed Three.js and Chart.js packages -->
   <script type="importmap">
   {
     "imports": {
@@ -35,11 +34,14 @@
 
       <div class="system-information">
         <span id="systemClock">00:00:00</span>
+        <span id="systemDate"></span>
+        <span id="systemIndicator" class="status-indicator"></span>
         <span id="systemStatus">SYSTEM INITIALIZING</span>
       </div>
     </header>
 
     <nav class="control-toolbar">
+
       <div class="toolbar-group">
         <label for="displayMode">DISPLAY MODE</label>
         <select id="displayMode">
@@ -55,19 +57,22 @@
       </button>
 
       <div class="bluetooth-status">
+        <span id="bluetoothIndicator" class="status-indicator"></span>
         <span id="connectionStatus">DISCONNECTED</span>
+
         <button id="connectBluetooth" type="button">
           CONNECT HC-05
         </button>
+
         <button id="disconnectBluetooth" type="button">
           DISCONNECT
         </button>
       </div>
+
     </nav>
 
     <main>
 
-      <!-- Main 3D monitoring panels -->
       <section class="visualization-grid">
 
         <article class="panel earth-panel">
@@ -82,8 +87,8 @@
             <button data-camera="earth" data-position="left">LEFT</button>
             <button data-camera="earth" data-position="center">CENTRE</button>
             <button data-camera="earth" data-position="right">RIGHT</button>
-            <button data-zoom="in" data-target="earth">ZOOM +</button>
-            <button data-zoom="out" data-target="earth">ZOOM -</button>
+            <button data-camera="earth" data-zoom="in">ZOOM +</button>
+            <button data-camera="earth" data-zoom="out">ZOOM -</button>
           </div>
         </article>
 
@@ -100,10 +105,12 @@
               <span>DISTANCE</span>
               <strong id="distanceValue">--</strong>
             </div>
+
             <div>
               <span>ANGLE</span>
               <strong id="angleValue">--</strong>
             </div>
+
             <div>
               <span>DETECTIONS</span>
               <strong id="detectionCount">0</strong>
@@ -132,8 +139,8 @@
             <button data-camera="satellite" data-position="left">LEFT</button>
             <button data-camera="satellite" data-position="center">CENTRE</button>
             <button data-camera="satellite" data-position="right">RIGHT</button>
-            <button data-zoom="in" data-target="satellite">ZOOM +</button>
-            <button data-zoom="out" data-target="satellite">ZOOM -</button>
+            <button data-camera="satellite" data-zoom="in">ZOOM +</button>
+            <button data-camera="satellite" data-zoom="out">ZOOM -</button>
           </div>
         </article>
 
@@ -149,14 +156,13 @@
             <button data-camera="aircraft" data-position="left">LEFT</button>
             <button data-camera="aircraft" data-position="center">CENTRE</button>
             <button data-camera="aircraft" data-position="right">RIGHT</button>
-            <button data-zoom="in" data-target="aircraft">ZOOM +</button>
-            <button data-zoom="out" data-target="aircraft">ZOOM -</button>
+            <button data-camera="aircraft" data-zoom="in">ZOOM +</button>
+            <button data-camera="aircraft" data-zoom="out">ZOOM -</button>
           </div>
         </article>
 
       </section>
 
-      <!-- Analytics -->
       <section class="analytics-section">
         <div class="section-heading">
           <h2>LIVE ANALYTICS</h2>
@@ -196,7 +202,6 @@
         </div>
       </section>
 
-      <!-- Hardware control panel -->
       <section class="panel hardware-section">
         <div class="section-heading">
           <h2>HARDWARE CONTROL PANEL</h2>
@@ -232,7 +237,6 @@
         </div>
       </section>
 
-      <!-- Serial connection -->
       <section class="panel serial-section">
         <div class="section-heading">
           <h2>HC-05 SERIAL CONNECTION</h2>
@@ -241,6 +245,7 @@
 
         <div class="serial-controls">
           <label for="serialPort">SERIAL PORT</label>
+
           <select id="serialPort">
             <option value="">Select a port</option>
           </select>
@@ -248,6 +253,7 @@
           <button id="refreshPorts">REFRESH PORTS</button>
 
           <label for="baudRate">BAUD RATE</label>
+
           <select id="baudRate">
             <option value="9600">9600</option>
             <option value="19200">19200</option>
@@ -260,10 +266,11 @@
           <button id="disconnectSerial">DISCONNECT</button>
         </div>
 
-        <p id="dataReceptionStatus">Waiting for hardware connection</p>
+        <p id="dataReceptionStatus">
+          Waiting for hardware connection
+        </p>
       </section>
 
-      <!-- Event log -->
       <section class="panel log-section">
         <div class="section-heading">
           <h2>SYSTEM COMMAND / EVENT LOG</h2>
@@ -285,8 +292,7 @@
 
   </div>
 
-  <!-- Main application module: keep this AFTER the import map -->
   <script type="module" src="./src/renderer.js"></script>
 </body>
-  </html>
-  
+                                           </html>
+                                           
