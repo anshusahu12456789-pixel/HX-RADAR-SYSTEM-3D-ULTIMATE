@@ -3,6 +3,9 @@ export function createRadarDataController(radarScene) {
   const detectionHistory = [];
   const maximumHistory = 100;
 
+  const maximumDistanceCm = 20;
+  const radarVisualRadius = 5;
+
   function addReading(distance, angle) {
     const parsedDistance = Number(distance);
     const parsedAngle = Number(angle);
@@ -17,7 +20,19 @@ export function createRadarDataController(radarScene) {
       return false;
     }
 
-    radarScene.addObservation(parsedAngle, parsedDistance);
+    const visualDistance =
+      Math.min(parsedDistance, maximumDistanceCm) /
+      maximumDistanceCm *
+      radarVisualRadius;
+
+    if (typeof radarScene?.addObservation !== "function") {
+      return false;
+    }
+
+    radarScene.addObservation(
+      parsedAngle,
+      visualDistance
+    );
 
     detectionHistory.push({
       distance: parsedDistance,
@@ -34,7 +49,7 @@ export function createRadarDataController(radarScene) {
 
   function clearHistory() {
     detectionHistory.length = 0;
-    radarScene.clearObservations();
+    radarScene?.clearObservations?.();
   }
 
   function getHistory() {
