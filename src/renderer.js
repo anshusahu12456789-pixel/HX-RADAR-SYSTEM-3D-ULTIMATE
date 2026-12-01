@@ -4,6 +4,9 @@ import { initializeAnalytics } from "./analytics.js";
 
 const $ = (id) => document.getElementById(id);
 
+const RADAR_MAX_DISTANCE_CM = 20;
+const RADAR_VISUAL_RADIUS = 5;
+
 const state = {
   serialConnected: false,
   scanning: false,
@@ -17,60 +20,48 @@ const state = {
 let scenes = null;
 let analytics = null;
 
-function logEvent(message, type = "normal") {
+function logEvent(message) {
   const log = $("eventLog");
   if (!log) return;
 
+  const time = new Date().toLocaleTimeString();
   const entry = document.createElement("div");
-  entry.className = "log-entry";
-  entry.textContent =
-    `[${new Date().toLocaleTimeString()}] ${message}`;
-  entry.dataset.type = type;
 
-  log.appendChild(entry);
-  log.scrollTop = log.scrollHeight;
+  entry.textContent = `[${time}] ${message}`;
+  log.prepend(entry);
 
-  while (log.children.length > 150) {
-    log.removeChild(log.firstChild);
+  while (log.children.length > 200) {
+    log.removeChild(log.lastChild);
   }
 }
 
 function setText(id, value) {
   const element = $(id);
-  if (element) element.textContent = String(value);
+  if (element) element.textContent = value;
 }
 
-function setIndicator(id, connected) {
+function setIndicator(id, active) {
   const element = $(id);
   if (!element) return;
 
-  element.style.background =
-    connected ? "#35ff9a" : "#ffad42";
+  element.classList.toggle("active", Boolean(active));
 }
 
-function updateConnectionStatus(connected, message = "") {
-  state.serialConnected = connected;
+function updateConnectionStatus(message) {
+  setText("connectionStatus", message);
+  setText("serialStatus", message);
 
-  setText(
-    "connectionStatus",
-    connected ? "HC-05 CONNECTED" : "DISCONNECTED"
+  setIndicator(
+    "bluetoothIndicator",
+    state.serialConnected
   );
-
-  setText(
-    "serialStatus",
-    message || (connected ? "PORT OPEN" : "PORT CLOSED")
-  );
-
-  setText(
-    "dataReceptionStatus",
-    connected ? "WAITING FOR DATA" : "NO DATA"
-  );
-
-  setIndicator("bluetoothIndicator", connected);
 }
 
 function updateSystemClock() {
-  setText("systemClock", new Date().toLocaleTimeString());
+  const now = new Date();
+
+  setText("systemClock", now.toLocaleTimeString());
+  setText("systemDate", now.toLocaleDateString());
 }
 
 function getSerialAPI() {
@@ -80,290 +71,225 @@ function getSerialAPI() {
 async function sendCommand(command) {
   const serial = getSerialAPI();
 
-  if (!state.serialConnected || !serial) {
-    logEvent(
-      `Command not sent: ${command}. Hardware disconnected.`,
-      "warning"
-    );
-    return false;
+  if (!serial || !state.serialConnected) {
+    logEvent(`Command not sent: ${command}`);
+    return;
   }
 
   try {
-    const result = await serial.write(command);
-
-    if (!result?.success) {
-      logEvent(
-        `Command failed: ${result?.message || "Unknown error"}`,
-        "error"
-      );
-      return false;
-    }
-
-    logEvent(`COMMAND SENT: ${command}`);
-    return true;
+    await serial.write(command + "\n");
+    logEvent(`Command sent: ${command}`);
   } catch (error) {
-    logEvent(
-      `Communication error: ${error.message}`,
-      "error"
-    );
-    return false;
+    logEvent(`Command error: ${error.message}`);
   }
 }
 
 async function refreshSerialPorts() {
   const serial = getSerialAPI();
-  const select = $("serialPort");
+  const selector = $("serialPort");
 
-  if (!serial || !select) {
-    logEvent("Serial API or port selector unavailable.", "error");
-    return;
-  }
+  if (!serial || !selector) return;
 
   try {
     const ports = await serial.listPorts();
 
-    select.replaceChildren();
-
-    const firstOption = document.createElement("option");
-    firstOption.value = "";
-    firstOption.textContent = "SELECT PORT";
-    select.appendChild(firstOption);
+    selector.innerHTML = "";
 
     for (const port of ports) {
       const option = document.createElement("option");
       option.value = port.path;
-      option.textContent =
-        `${port.path} — ${port.manufacturer || "Unknown device"}`;
-
-      select.appendChild(option);
+      option.textContent = port.path;
+      selector.appendChild(option);
     }
 
-    logEvent(`Serial ports found: ${ports.length}`);
+    logEvent(`${ports.length} serial port(s) found`);
   } catch (error) {
-    logEvent(
-      `Port search failed: ${error.message}`,
-      "error"
-    );
+    logEvent(`Port listing error: ${error.message}`);
   }
 }
 
 async function openSerialConnection() {
   const serial = getSerialAPI();
-  const path = $("serialPort")?.value;
+  const port = $("serialPort")?.value;
   const baudRate = Number($("baudRate")?.value || 9600);
 
-  if (!serial) {
-    logEvent("Serial API unavailable.", "error");
-    return;
-  }
-
-  if (!path) {
-    logEvent("Select a serial port first.", "warning");
+  if (!serial || !port) {
+    logEvent("Select a serial port first");
     return;
   }
 
   try {
-    setText("serialStatus", "CONNECTING...");
+    await serial.open(port, baudRate);
 
-    const result = await serial.open({
-      path,
-      baudRate
-    });
-
-    if (result.success) {
-      updateConnectionStatus(true, result.message);
-      logEvent(result.message || "Serial connection opened.");
-    } else {
-      updateConnectionStatus(false, result.message);
-      logEvent(
-        `Connection failed: ${result.message}`,
-        "error"
-      );
-    }
+    state.serialConnected = true;
+    updateConnectionStatus("CONNECTED");
+    logEvent(`Serial connected: ${port} at ${baudRate}`);
   } catch (error) {
-    updateConnectionStatus(false, error.message);
-    logEvent(
-      `Connection error: ${error.message}`,
-      "error"
-    );
+    state.serialConnected = false;
+    updateConnectionStatus("CONNECTION FAILED");
+    logEvent(`Connection error: ${error.message}`);
   }
 }
 
 async function closeSerialConnection() {
   const serial = getSerialAPI();
 
-  if (!serial) {
-    updateConnectionStatus(false);
-    return;
-  }
+  if (!serial) return;
 
   try {
-    const result = await serial.close();
-
-    updateConnectionStatus(false, result.message);
-    logEvent(result.message || "Serial connection closed.");
+    await serial.close();
   } catch (error) {
-    logEvent(
-      `Disconnect error: ${error.message}`,
-      "error"
-    );
+    logEvent(`Disconnect error: ${error.message}`);
   }
+
+  state.serialConnected = false;
+  state.serialBuffer = "";
+
+  updateConnectionStatus("DISCONNECTED");
+  setText("dataReceptionStatus", "WAITING FOR DATA");
+
+  logEvent("Serial disconnected");
 }
 
 function updateSensorReadings(values) {
-  const distance = values.DISTANCE;
-  const angle = values.ANGLE;
-  const signal = values.SIGNAL;
-  const detection = values.DETECTION;
+  const distance = Number(values.distance);
+  const angle = Number(values.angle);
+  const signal = Number(values.signal);
 
   const validDistance =
-    Number.isFinite(distance) && distance >= 0;
+    Number.isFinite(distance) &&
+    distance >= 0;
 
   const validAngle =
-    Number.isFinite(angle) && angle >= 0 && angle <= 360;
+    Number.isFinite(angle) &&
+    angle >= 0 &&
+    angle <= 360;
 
   const validSignal =
-    Number.isFinite(signal) && signal >= 0 && signal <= 100;
+    Number.isFinite(signal) &&
+    signal >= 0 &&
+    signal <= 100;
 
-  const validDetection =
-    detection === 0 || detection === 1;
+  const detected =
+    values.detection === 1 ||
+    values.detection === true;
 
-  if (validDistance) {
-    setText("distanceValue", distance.toFixed(1));
+  if (!validDistance || !validAngle) {
+    logEvent("Invalid distance or angle reading");
+    return;
   }
 
-  if (validAngle) {
-    setText("angleValue", angle.toFixed(0));
-  }
+  state.lastDataTime = Date.now();
 
-  const detected = detection === 1;
+  setText("distanceValue", `${distance.toFixed(1)} cm`);
+  setText("angleValue", `${angle.toFixed(0)}°`);
 
-  if (validDetection && detected && !state.lastDetection) {
+  if (detected && !state.lastDetection) {
     state.detections++;
     setText("detectionCount", state.detections);
-    logEvent("NEW DETECTION REGISTERED.", "warning");
   }
 
-  if (validDetection) {
-    state.lastDetection = detected;
-  }
+  state.lastDetection = detected;
 
+  // Convert actual centimetres to the 3D radar's 0–5 radius.
   if (
-    validDistance ||
-    validAngle ||
-    validSignal
+    detected &&
+    distance <= RADAR_MAX_DISTANCE_CM
   ) {
-    analytics?.updateSensorData({
-      distance: validDistance ? distance : null,
-      angle: validAngle ? angle : null,
-      signal: validSignal ? signal : null,
-      detection: detected
-    });
+    const radarDistance =
+      (distance / RADAR_MAX_DISTANCE_CM) *
+      RADAR_VISUAL_RADIUS;
+
+    scenes?.addRadarObservation(
+      angle,
+      radarDistance
+    );
   }
+
+  // Update graphs only with actual received sensor values.
+  analytics?.updateSensorData({
+    distance,
+    angle,
+    signal: validSignal ? signal : null,
+    detection: detected
+  });
+
+  setText("dataReceptionStatus", "DATA RECEIVED");
 }
 
-function processTelemetryLine(rawMessage) {
-  const message = String(rawMessage).trim();
+function processTelemetryLine(message) {
+  message = message.trim();
 
   if (!message) return;
 
-  logEvent(`RECEIVED: ${message}`);
+  // Handle Arduino command acknowledgements.
+  const acknowledgement = "COMMAND_RECEIVED:";
 
-  if (message.startsWith("COMMAND_RECEIVED:")) {
-    logEvent(
-      `ARDUINO ACKNOWLEDGEMENT: ${message.substring(18)}`
-    );
+  if (message.startsWith(acknowledgement)) {
+    const command = message.slice(acknowledgement.length);
+    logEvent(`Arduino acknowledged: ${command}`);
     return;
   }
 
   const values = {};
 
-  for (const part of message.split(",")) {
-    const separator = part.indexOf(":");
+  for (const item of message.split(",")) {
+    const separator = item.indexOf(":");
 
-    if (separator < 0) continue;
+    if (separator === -1) continue;
 
-    const key = part
-      .substring(0, separator)
+    const key = item
+      .slice(0, separator)
       .trim()
       .toUpperCase();
 
-    const value = part
-      .substring(separator + 1)
+    const value = item
+      .slice(separator + 1)
       .trim();
 
-    if (!key || value === "") continue;
+    if (key === "DISTANCE") {
+      values.distance = Number(value);
+    }
 
-    const number = Number(value);
+    if (key === "ANGLE") {
+      values.angle = Number(value);
+    }
 
-    if (Number.isFinite(number)) {
-      values[key] = number;
+    if (key === "SIGNAL") {
+      values.signal = Number(value);
+    }
+
+    if (key === "DETECTION") {
+      values.detection = Number(value);
     }
   }
 
   if (
-    !Number.isFinite(values.DISTANCE) &&
-    !Number.isFinite(values.ANGLE) &&
-    !Number.isFinite(values.SIGNAL)
+    Number.isFinite(values.distance) &&
+    Number.isFinite(values.angle)
   ) {
-    logEvent("Invalid sensor telemetry.", "warning");
-    return;
+    updateSensorReadings(values);
   }
-
-  updateSensorReadings(values);
 }
 
-function processIncomingData(rawData) {
-  state.lastDataTime = Date.now();
-
-  setText("dataReceptionStatus", "DATA RECEIVED");
-
-  state.serialBuffer += String(rawData);
+function processIncomingData(data) {
+  state.serialBuffer += String(data);
 
   const lines = state.serialBuffer.split(/\r?\n/);
-
   state.serialBuffer = lines.pop() || "";
 
   for (const line of lines) {
     processTelemetryLine(line);
   }
-
-  if (state.serialBuffer.length > 4096) {
-    state.serialBuffer = "";
-    logEvent("Serial buffer reset.", "warning");
-  }
 }
 
 function initializeDisplay() {
-  try {
-    scenes = initializeScenes({
-      logEvent,
-      getElement: $
-    });
-
-    logEvent("3D scene system initialized.");
-  } catch (error) {
-    logEvent(
-      `3D initialization error: ${error.message}`,
-      "error"
-    );
-  }
-
-  try {
-    analytics = initializeAnalytics({
-      distanceChart: $("distanceChart"),
-      angleChart: $("angleChart"),
-      signalChart: $("signalChart"),
-      historyChart: $("historyChart")
-    });
-
-    logEvent("Analytics system initialized.");
-  } catch (error) {
-    logEvent(
-      `Analytics initialization error: ${error.message}`,
-      "error"
-    );
-  }
+  analytics = initializeAnalytics({
+    distanceChart: $("distanceChart"),
+    angleChart: $("angleChart"),
+    signalChart: $("signalChart"),
+    historyChart: $("historyChart")
+  });
 }
 
 function initializeObjectControls() {
@@ -372,120 +298,94 @@ function initializeObjectControls() {
       const target = button.dataset.camera;
       const position = button.dataset.position;
 
+      if (!target || !position) return;
+
       scenes?.setCamera(target, position);
 
-      logEvent(`${target} camera: ${position}`);
+      // Aircraft direction integration.
+      if (target === "aircraft") {
+        scenes?.setAircraftDirection(position);
+      }
+
+      logEvent(`${target.toUpperCase()} control: ${position}`);
     });
   });
 
   document.querySelectorAll("[data-zoom]").forEach((button) => {
     button.addEventListener("click", () => {
-      scenes?.zoom(
-        button.dataset.target,
-        button.dataset.zoom
-      );
+      const target = button.dataset.target;
+      const direction = button.dataset.zoom;
+
+      if (!target || !direction) return;
+
+      scenes?.zoom(target, direction);
+      logEvent(`${target} zoom: ${direction}`);
     });
   });
 }
 
 function initializeHardwareControls() {
   document.querySelectorAll("[data-hardware]").forEach((button) => {
-    button.addEventListener("click", async () => {
-      const device = button.dataset.hardware;
-      const value = button.dataset.state;
+    button.addEventListener("click", () => {
+      const hardware = button.dataset.hardware;
+      const action = button.dataset.state;
 
-      if (!device || !value) {
-        logEvent("Invalid hardware control.", "error");
-        return;
-      }
+      if (!hardware || !action) return;
 
       const command =
-        `${device.toUpperCase()}_${value.toUpperCase()}`;
+        `${hardware.toUpperCase()}_${action.toUpperCase()}`;
 
-      const sent = await sendCommand(command);
-
-      if (sent) {
-        logEvent(`${device.toUpperCase()} ${value.toUpperCase()}`);
-      }
+      sendCommand(command);
     });
   });
 }
 
 function initializeRadarControls() {
-  $("radarAuto")?.addEventListener("click", async () => {
-    const sent = await sendCommand("RADAR_AUTO");
+  const controls = {
+    radarAuto: "RADAR_AUTO",
+    radarManual: "RADAR_MANUAL",
+    radarLeft: "RADAR_LEFT",
+    radarRight: "RADAR_RIGHT",
+    radarCenter: "RADAR_CENTER",
+    radarStop: "RADAR_STOP"
+  };
 
-    if (sent) {
-      state.scanning = true;
-      state.manualMode = false;
+  for (const [id, command] of Object.entries(controls)) {
+    const button = $(id);
 
-      logEvent("RADAR AUTO MODE ACTIVATED.");
-    }
-  });
+    if (!button) continue;
 
-  $("radarManual")?.addEventListener("click", async () => {
-    const sent = await sendCommand("RADAR_MANUAL");
+    button.addEventListener("click", () => {
+      state.scanning = command === "RADAR_AUTO";
+      state.manualMode = command === "RADAR_MANUAL";
 
-    if (sent) {
-      state.manualMode = true;
-      state.scanning = false;
-
-      logEvent("RADAR MANUAL MODE ACTIVATED.");
-    }
-  });
-
-  $("radarLeft")?.addEventListener("click", () => {
-    sendCommand("RADAR_LEFT");
-  });
-
-  $("radarRight")?.addEventListener("click", () => {
-    sendCommand("RADAR_RIGHT");
-  });
-
-  $("radarCenter")?.addEventListener("click", () => {
-    sendCommand("RADAR_CENTER");
-  });
-
-  $("radarStop")?.addEventListener("click", async () => {
-    const sent = await sendCommand("RADAR_STOP");
-
-    if (sent) {
-      state.scanning = false;
-      logEvent("RADAR SCANNING STOPPED.");
-    }
-  });
+      sendCommand(command);
+    });
+  }
 }
 
 function initializeThemeControls() {
-  const themeButton = $("themeToggle");
-
-  themeButton?.addEventListener("click", () => {
-    const isLight =
-      document.body.classList.toggle("light-theme");
-
-    themeButton.textContent =
-      isLight ? "DARK MODE" : "LIGHT MODE";
+  $("themeToggle")?.addEventListener("click", () => {
+    document.body.classList.toggle("light-theme");
 
     logEvent(
-      `Appearance changed to ${isLight ? "light" : "dark"}`
+      document.body.classList.contains("light-theme")
+        ? "Light appearance enabled"
+        : "Dark appearance enabled"
     );
   });
+}
 
+function initializeDisplayMode() {
   $("displayMode")?.addEventListener("change", (event) => {
-    scenes?.setDisplayMode(event.target.value);
+    const mode = event.target.value;
 
-    logEvent(`Display mode: ${event.target.value}`);
+    scenes?.setDisplayMode(mode);
+    logEvent(`Display mode: ${mode}`);
   });
 }
 
 function initializeSerialControls() {
-  const serial = getSerialAPI();
-
-  if (!serial) {
-    logEvent("HC-05 serial API unavailable.", "error");
-    return;
-  }
-
   $("refreshPorts")?.addEventListener(
     "click",
     refreshSerialPorts
@@ -510,58 +410,66 @@ function initializeSerialControls() {
     "click",
     closeSerialConnection
   );
+}
 
-  serial.onData(processIncomingData);
+function initializeSerialEvents() {
+  const serial = getSerialAPI();
+
+  if (!serial) {
+    logEvent("Serial API unavailable. Run the Electron desktop app.");
+    return;
+  }
+
+  serial.onData((data) => {
+    processIncomingData(data);
+  });
 
   serial.onStatus((status) => {
-    updateConnectionStatus(
-      status.connected,
-      status.message || status.status
-    );
-
-    logEvent(`SERIAL STATUS: ${status.status}`);
+    logEvent(`Serial status: ${JSON.stringify(status)}`);
   });
 
-  serial.onError((message) => {
-    logEvent(`SERIAL ERROR: ${message}`, "error");
+  serial.onError((error) => {
+    logEvent(`Serial error: ${error}`);
   });
 
-  serial.onSent((command) => {
-    logEvent(`SERIAL TRANSMISSION: ${command}`);
+  serial.onSent((data) => {
+    logEvent(`Serial transmission: ${data}`);
   });
-
-  refreshSerialPorts();
 }
 
 function initializeLogControls() {
   $("clearLog")?.addEventListener("click", () => {
     const log = $("eventLog");
+    if (log) log.innerHTML = "";
 
-    if (log) log.replaceChildren();
-
-    logEvent("Event log cleared.");
+    logEvent("Event log cleared");
   });
 }
 
 function initializeApplication() {
-  setText("systemStatus", "SYSTEM ONLINE");
-  setIndicator("systemIndicator", true);
-
-  updateConnectionStatus(false);
   updateSystemClock();
-
   setInterval(updateSystemClock, 1000);
+
+  scenes = initializeScenes({
+    logEvent,
+    getElement: $
+  });
 
   initializeDisplay();
   initializeObjectControls();
   initializeHardwareControls();
   initializeRadarControls();
   initializeThemeControls();
+  initializeDisplayMode();
   initializeSerialControls();
+  initializeSerialEvents();
   initializeLogControls();
 
-  logEvent("HX RADAR SYSTEM 3D ULTIMATE initialized.");
+  refreshSerialPorts();
+
+  updateConnectionStatus("DISCONNECTED");
+
+  logEvent("HX RADAR SYSTEM 3D initialized");
 }
 
 initializeApplication();
-          
