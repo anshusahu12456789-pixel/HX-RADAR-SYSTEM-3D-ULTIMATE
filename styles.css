@@ -1,0 +1,718 @@
+
+:root {
+  color-scheme: dark;
+  --background: #050b12;
+  --panel: #0a1621;
+  --panel-light: #102332;
+  --border: #1b4850;
+  --green: #35ff9a;
+  --green-soft: #8affc1;
+  --cyan: #28dfff;
+  --blue: #168dff;
+  --orange: #ffad42;
+  --red: #ff4e61;
+  --text: #e4f4f4;
+  --muted: #78949f;
+  --shadow: 0 0 18px rgba(53, 255, 154, 0.08);
+  font-family: "Segoe UI", Arial, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  color: var(--text);
+  background:
+    radial-gradient(ellipse at 50% 0%, #102637 0%, transparent 55%),
+    linear-gradient(145deg, #050b12, #07131d 55%, #04090f);
+}
+
+button,
+select {
+  font: inherit;
+}
+
+button {
+  min-height: 34px;
+  padding: 8px 12px;
+  color: var(--green);
+  background: #0b2028;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+  transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+
+button:hover {
+  background: #12333a;
+  border-color: var(--green);
+  box-shadow: 0 0 12px rgba(53, 255, 154, 0.2);
+}
+
+button:active {
+  transform: translateY(1px);
+}
+
+select {
+  min-height: 35px;
+  padding: 7px 10px;
+  color: var(--cyan);
+  background: #091923;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  outline: none;
+}
+
+select:focus,
+button:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+
+.app-shell {
+  width: min(1800px, 100%);
+  margin: auto;
+  padding: 16px;
+}
+
+.topbar,
+.brand,
+.system-status,
+.control-toolbar,
+.toolbar-group,
+.panel-heading,
+.section-heading,
+.object-controls,
+.radar-readings,
+.radar-controls,
+.radar-footer,
+.communication-info,
+.serial-controls,
+.footer {
+  display: flex;
+  align-items: center;
+}
+
+.topbar {
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+  background: rgba(7, 20, 29, 0.9);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+}
+
+.brand {
+  gap: 13px;
+}
+
+.brand-symbol {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  color: var(--green);
+  border: 2px solid var(--green);
+  border-radius: 9px;
+  font-size: 21px;
+  font-weight: 900;
+  text-shadow: 0 0 12px var(--green);
+  box-shadow: inset 0 0 12px rgba(53, 255, 154, 0.12);
+}
+
+.brand h1 {
+  margin: 0;
+  font-size: clamp(15px, 2vw, 23px);
+  letter-spacing: 1.5px;
+}
+
+.brand h1 span {
+  color: var(--green);
+}
+
+.brand p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 9px;
+  letter-spacing: 1.5px;
+}
+
+.system-status {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 9px;
+  color: var(--green);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.status-indicator,
+.connection-dot {
+  width: 9px;
+  height: 9px;
+  flex: 0 0 auto;
+  background: var(--orange);
+  border-radius: 50%;
+  box-shadow: 0 0 10px currentColor;
+}
+
+.clock {
+  padding: 7px 10px;
+  color: var(--cyan);
+  background: #07141e;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.control-toolbar {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  margin-bottom: 14px;
+  background: #091722;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+}
+
+.toolbar-group {
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.toolbar-group label,
+.serial-controls label {
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.connection-group {
+  margin-left: auto;
+}
+
+.connection-group > span:nth-child(2) {
+  color: var(--cyan);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.primary-button {
+  color: #04150e;
+  background: var(--green);
+  border-color: var(--green);
+}
+
+.primary-button:hover {
+  color: #04150e;
+  background: var(--green-soft);
+}
+
+.secondary-button {
+  color: var(--cyan);
+  border-color: #17627a;
+}
+
+.danger-button {
+  color: #fff;
+  background: #421822;
+  border-color: var(--red);
+}
+
+.danger-button:hover {
+  background: #69212e;
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.visual-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: stretch;
+}
+
+.panel {
+  min-width: 0;
+  padding: 13px;
+  background:
+    linear-gradient(145deg, rgba(17, 39, 53, 0.9), rgba(7, 18, 27, 0.96));
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+}
+
+.panel-heading,
+.section-heading {
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.panel-heading h2,
+.section-heading h2 {
+  margin: 4px 0 0;
+  color: var(--text);
+  font-size: 15px;
+  letter-spacing: 1.2px;
+}
+
+.panel-kicker {
+  color: var(--cyan);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+}
+
+.live-tag {
+  padding: 5px 7px;
+  color: var(--green);
+  background: rgba(53, 255, 154, 0.08);
+  border: 1px solid rgba(53, 255, 154, 0.3);
+  border-radius: 4px;
+  font-size: 8px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.scene-container,
+.radar-scene-container {
+  position: relative;
+  width: 100%;
+  height: 270px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at center, #102d40, #07131f 65%, #050c14);
+  border: 1px solid #16404d;
+  border-radius: 6px;
+}
+
+.scene-container canvas,
+.radar-scene-container canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.scene-placeholder,
+.radar-placeholder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+  pointer-events: none;
+}
+
+.satellite-container {
+  height: 155px;
+}
+
+.aircraft-scene {
+  height: 390px;
+}
+
+.object-controls {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 9px;
+}
+
+.object-controls button {
+  flex: 1 1 auto;
+  min-width: 54px;
+  padding: 7px 5px;
+  font-size: 9px;
+}
+
+.subsection-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 17px 0 8px;
+}
+
+.subsection-heading h3,
+.chart-panel h3 {
+  margin: 0;
+  color: var(--cyan);
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+
+.subsection-heading span {
+  color: var(--green);
+  font-size: 9px;
+}
+
+.aircraft-info {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px;
+  margin-top: 10px;
+  background: rgba(4, 14, 22, 0.65);
+  border-left: 2px solid var(--cyan);
+}
+
+.aircraft-info span {
+  color: var(--muted);
+  font-size: 8px;
+  letter-spacing: 1px;
+}
+
+.aircraft-info strong {
+  color: var(--green);
+  font-size: 10px;
+}
+
+.radar-scene-container {
+  height: 340px;
+  border-radius: 50%;
+  max-width: 440px;
+  margin: 0 auto 12px;
+  background:
+    radial-gradient(circle, rgba(22, 95, 75, 0.2), transparent 60%),
+    repeating-radial-gradient(circle, transparent 0 35px, rgba(53, 255, 154, 0.18) 36px 37px),
+    #06150f;
+  border-color: #246d52;
+}
+
+.radar-readings {
+  justify-content: space-around;
+  gap: 7px;
+  padding: 11px 5px;
+  background: rgba(3, 13, 17, 0.65);
+  border: 1px solid #19443e;
+  border-radius: 5px;
+}
+
+.reading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.reading span {
+  color: var(--muted);
+  font-size: 8px;
+  letter-spacing: 1px;
+}
+
+.reading strong {
+  color: var(--green);
+  font-size: 23px;
+  font-variant-numeric: tabular-nums;
+}
+
+.reading small {
+  color: var(--cyan);
+  font-size: 9px;
+}
+
+.radar-controls {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.radar-controls button {
+  flex: 1 1 28%;
+}
+
+.radar-footer {
+  justify-content: space-between;
+  padding: 10px 4px 0;
+  color: var(--muted);
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+.radar-footer strong {
+  color: var(--green);
+}
+
+.analytics-section {
+  padding: 14px;
+  background: rgba(6, 17, 26, 0.7);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.section-heading > span {
+  color: var(--muted);
+  font-size: 9px;
+  text-align: right;
+}
+
+.analytics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.chart-panel {
+  min-height: 205px;
+}
+
+.chart-panel h3 {
+  margin-bottom: 12px;
+}
+
+.chart-panel canvas {
+  display: block;
+  width: 100% !important;
+  height: 145px !important;
+}
+
+.hardware-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.hardware-control {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  align-items: center;
+  padding: 12px;
+  background: rgba(4, 14, 22, 0.7);
+  border: 1px solid #183b49;
+  border-radius: 6px;
+}
+
+.hardware-label {
+  color: var(--text);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.hardware-state {
+  color: var(--muted);
+  font-size: 9px;
+  text-align: right;
+}
+
+.hardware-control button {
+  width: 100%;
+}
+
+.serial-controls {
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.serial-controls select {
+  min-width: 110px;
+}
+
+.communication-info {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 13px;
+  margin-top: 12px;
+  border-top: 1px solid #183b49;
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.communication-info strong {
+  color: var(--cyan);
+}
+
+.event-log {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 180px;
+  overflow-y: auto;
+  padding: 10px;
+  background: #030b11;
+  border: 1px solid #173a43;
+  border-radius: 5px;
+  font-family: Consolas, monospace;
+  font-size: 10px;
+}
+
+.log-entry {
+  padding: 5px 7px;
+  color: var(--green);
+  border-left: 2px solid #1c7756;
+  overflow-wrap: anywhere;
+}
+
+.footer {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 16px 5px 5px;
+  color: var(--muted);
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+body.light-theme {
+  color-scheme: light;
+  --background: #eaf2f5;
+  --panel: #ffffff;
+  --panel-light: #e4f1f5;
+  --border: #9bbdc8;
+  --text: #102b38;
+  --muted: #54717e;
+  background: #eaf2f5;
+}
+
+body.light-theme .panel,
+body.light-theme .topbar,
+body.light-theme .control-toolbar,
+body.light-theme .analytics-section {
+  background: #f7fbfd;
+}
+
+body.light-theme select,
+body.light-theme .clock {
+  color: #07536a;
+  background: #eaf4f7;
+}
+
+body.light-theme .hardware-control,
+body.light-theme .radar-readings {
+  background: #eaf4f7;
+}
+
+body.light-theme .panel-heading h2,
+body.light-theme .section-heading h2 {
+  color: #102b38;
+}
+
+@media (max-width: 1100px) {
+  .visual-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .radar-panel {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  .radar-scene-container {
+    height: 320px;
+  }
+
+  .analytics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .app-shell {
+    padding: 8px;
+  }
+
+  .topbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .system-status {
+    justify-content: flex-start;
+  }
+
+  .control-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .connection-group {
+    margin-left: 0;
+  }
+
+  .visual-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .radar-panel {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .radar-scene-container {
+    height: min(82vw, 340px);
+  }
+
+  .scene-container {
+    height: 240px;
+  }
+
+  .aircraft-scene {
+    height: 300px;
+  }
+
+  .analytics-grid,
+  .hardware-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .serial-controls {
+    align-items: stretch;
+  }
+
+  .serial-controls label {
+    width: 100%;
+  }
+
+  .serial-controls select,
+  .serial-controls button {
+    flex: 1 1 40%;
+  }
+
+  .section-heading {
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 390px) {
+  .analytics-grid,
+  .hardware-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .brand h1 {
+    font-size: 14px;
+  }
+
+  .brand p {
+    font-size: 8px;
+  }
+
+  .radar-readings {
+    gap: 3px;
+  }
+
+  .reading strong {
+    font-size: 19px;
+  }
+    }
