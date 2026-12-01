@@ -1,0 +1,40 @@
+
+{
+  "name": "hx-radar-system-3d-ultimate",
+  "version": "1.0.0",
+  "description": "HX RADAR SYSTEM 3D ULTIMATE - 3D Earth, satellite, radar and fighter aircraft monitoring system",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder",
+    "build:win": "electron-builder --win"
+  },
+  "dependencies": {
+    "chart.js": "4.4.8",
+    "serialport": "12.0.0",
+    "three": "0.173.0"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "com.hxradar.system3dultimate",
+    "productName": "HX RADAR SYSTEM 3D ULTIMATE",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "index.html",
+      "styles.css",
+      "main.js",
+      "preload.js",
+      "src/**/*"
+    ],
+    "asar": true,
+    "npmRebuild": true,
+    "win": {
+      "target": "nsis"
+    }
+  }
+}
